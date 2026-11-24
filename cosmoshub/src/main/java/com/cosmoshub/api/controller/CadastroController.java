@@ -2,16 +2,12 @@ package com.cosmoshub.api.controller;
 
 import com.cosmoshub.api.dto.CadastroRequest;
 import com.cosmoshub.api.dto.CadastroResponse;
+import com.cosmoshub.api.dto.CadastroUpdateRequest;
 import com.cosmoshub.api.service.CadastroService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -38,5 +34,17 @@ public class CadastroController {
     @GetMapping("/{id}")
     public CadastroResponse buscar(@PathVariable Long id) {
         return service.buscarPorId(id);
+    }
+
+    @PutMapping("/{id}")
+    public CadastroResponse atualizar(@PathVariable Long id,
+                                      @Valid @RequestBody CadastroUpdateRequest req) {
+        return service.atualizar(id, req);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deletar(@PathVariable Long id) {
+        service.deletar(id);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -2,6 +2,7 @@ package com.cosmoshub.api.service;
 
 import com.cosmoshub.api.dto.CadastroRequest;
 import com.cosmoshub.api.dto.CadastroResponse;
+import com.cosmoshub.api.dto.CadastroUpdateRequest;
 import com.cosmoshub.api.exception.RegraNegocioException;
 import com.cosmoshub.api.model.Cadastro;
 import com.cosmoshub.api.model.Login;
@@ -90,4 +91,56 @@ public class CadastroService {
                 .orElseThrow(() -> new RegraNegocioException(
                         "Cadastro não encontrado", HttpStatus.NOT_FOUND));
     }
+
+    @Transactional
+    public CadastroResponse atualizar(Long id, CadastroUpdateRequest req) {
+        Cadastro cadastro = cadastroRepository.findById(id)
+                .orElseThrow(() -> new RegraNegocioException(
+                        "Cadastro não encontrado", HttpStatus.NOT_FOUND));
+
+        String email = req.email().trim().toLowerCase();
+
+        // Ninguém vira Administrador por esta rota
+        if (req.tipoUsuario().equals("Administrador")
+                && !cadastro.getTipoUsuario().equals("Administrador")) {
+            throw new RegraNegocioException(
+                    "Não é possível alterar o tipo para Administrador", HttpStatus.FORBIDDEN);
+        }
+
+        boolean aluno = req.tipoUsuario().equals("Aluno");
+        if (aluno && (req.ra() == null || req.ra().isBlank())) {
+            throw new RegraNegocioException("RA é obrigatório para aluno", HttpStatus.BAD_REQUEST);
+        }
+
+        if (cadastroRepository.existsByEmailAndIdNot(email, id)) {
+            throw new RegraNegocioException("E-mail já cadastrado", HttpStatus.CONFLICT);
+        }
+        if (cadastroRepository.existsByCpfAndIdNot(req.cpf(), id)) {
+            throw new RegraNegocioException("CPF já cadastrado", HttpStatus.CONFLICT);
+        }
+        if (req.ra() != null && cadastroRepository.existsByRaAndIdNot(req.ra(), id)) {
+            throw new RegraNegocioException("RA já cadastrado", HttpStatus.CONFLICT);
+        }
+
+        cadastro.setNome(req.nome().trim());
+        cadastro.setCpf(req.cpf());
+        cadastro.setRa(req.ra());
+        cadastro.setEndereco(req.endereco());
+        cadastro.setTelefone(req.telefone());
+        cadastro.setEmail(email);
+        cadastro.setTipoUsuario(req.tipoUsuario());
+
+        return CadastroResponse.de(cadastro);
+    }
+
+    @Transactional
+    public void deletar(Long id) {
+        Cadastro cadastro = cadastroRepository.findById(id)
+                .orElseThrow(() -> new RegraNegocioException(
+                        "Cadastro não encontrado", HttpStatus.NOT_FOUND));
+
+        loginRepository.deleteByCadastroId(id);
+        cadastroRepository.delete(cadastro);
+    }
+
 }

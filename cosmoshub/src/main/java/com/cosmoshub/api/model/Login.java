@@ -39,6 +39,10 @@ public class Login {
         this.dataAlteracao = LocalDateTime.now();
     }
 
+    public void setDataAlteracao(LocalDateTime dataAlteracao) {
+        this.dataAlteracao = dataAlteracao;
+    }
+
     public Long getId() {
         return id;
     }

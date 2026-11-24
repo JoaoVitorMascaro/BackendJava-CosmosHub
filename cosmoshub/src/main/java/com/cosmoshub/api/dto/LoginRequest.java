@@ -7,7 +7,7 @@ public record LoginRequest(
 
         @NotBlank(message = "E-mail é obrigatório")
         @Email(message = "E-mail inválido")
-        String email,
+        String cadastro,
 
         @NotBlank(message = "Senha é obrigatória")
         String senha

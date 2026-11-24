@@ -13,5 +13,11 @@ public interface CadastroRepository extends JpaRepository<Cadastro, Long> {
 
     boolean existsByRa(String ra);
 
+    boolean existsByEmailAndIdNot(String email, Long id);
+
+    boolean existsByCpfAndIdNot(String cpf, Long id);
+
+    boolean existsByRaAndIdNot(String ra, Long id);
+
     Optional<Cadastro> findByEmail(String email);
 }

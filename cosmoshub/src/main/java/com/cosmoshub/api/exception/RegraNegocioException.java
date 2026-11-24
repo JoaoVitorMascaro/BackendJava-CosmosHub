@@ -10,6 +10,7 @@ public class RegraNegocioException extends RuntimeException {
         super(mensagem);
         this.status = status;
     }
+    
 
     public HttpStatus getStatus() {
         return status;

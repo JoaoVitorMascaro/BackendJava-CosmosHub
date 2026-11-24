@@ -7,6 +7,10 @@ import java.util.Optional;
 
 public interface LoginRepository extends JpaRepository<Login, Long> {
 
+    void deleteByCadastroId(Long cadastroId);
+
+    Optional<Login> findByCadastroId(Long cadastroId);
+
     // O e-mail agora fica no cadastro, então a busca "atravessa" a relação: login -> cadastro -> email
     Optional<Login> findByCadastroEmail(String email);
 }
