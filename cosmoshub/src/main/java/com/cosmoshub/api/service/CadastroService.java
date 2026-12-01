@@ -7,7 +7,9 @@ import com.cosmoshub.api.exception.RegraNegocioException;
 import com.cosmoshub.api.model.Cadastro;
 import com.cosmoshub.api.model.Login;
 import com.cosmoshub.api.repository.CadastroRepository;
+import com.cosmoshub.api.repository.CurtidaRepository;
 import com.cosmoshub.api.repository.LoginRepository;
+import com.cosmoshub.api.repository.PublicacaoRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -21,13 +23,19 @@ public class CadastroService {
     private final CadastroRepository cadastroRepository;
     private final LoginRepository loginRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PublicacaoRepository publicacaoRepository;
+    private final CurtidaRepository curtidaRepository;
 
     public CadastroService(CadastroRepository cadastroRepository,
                            LoginRepository loginRepository,
-                           PasswordEncoder passwordEncoder) {
+                           PasswordEncoder passwordEncoder,
+                           PublicacaoRepository publicacaoRepository,
+                           CurtidaRepository curtidaRepository) {
         this.cadastroRepository = cadastroRepository;
         this.loginRepository = loginRepository;
         this.passwordEncoder = passwordEncoder;
+        this.publicacaoRepository = publicacaoRepository;
+        this.curtidaRepository = curtidaRepository;
     }
 
     @Transactional
@@ -139,8 +147,12 @@ public class CadastroService {
                 .orElseThrow(() -> new RegraNegocioException(
                         "Cadastro não encontrado", HttpStatus.NOT_FOUND));
 
+        // A ordem importa: primeiro o que depende, por último o cadastro
+        curtidaRepository.apagarDoUsuario(id);
+        curtidaRepository.apagarDasPublicacoesDoAutor(id);
+        publicacaoRepository.apagarDoAutor(id);
+        publicacaoRepository.limparAprovador(id);
         loginRepository.deleteByCadastroId(id);
         cadastroRepository.delete(cadastro);
     }
-
 }

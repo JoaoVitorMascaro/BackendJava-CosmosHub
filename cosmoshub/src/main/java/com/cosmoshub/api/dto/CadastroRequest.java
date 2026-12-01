@@ -31,6 +31,7 @@ public record CadastroRequest(
         String email,
 
         @NotBlank(message = "Tipo de usuário é obrigatório")
+        @NotBlank
         @Pattern(regexp = "Aluno|Professor|Administrador",
                 message = "Tipo de usuário deve ser Aluno, Professor ou Administrador")
         String tipoUsuario,
