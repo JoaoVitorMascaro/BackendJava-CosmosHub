@@ -67,7 +67,7 @@ public class PublicacaoService {
         Publicacao p = buscarAtiva(id);
 
         // Só o autor edita a própria publicação
-        if (!p.getAutor().getId().equals(req.cadastroId())) {
+        if (p.getAutor().getId().longValue() != req.cadastroId()) {
             throw new RegraNegocioException(
                     "Só o autor pode editar a publicação", HttpStatus.FORBIDDEN);
         }
