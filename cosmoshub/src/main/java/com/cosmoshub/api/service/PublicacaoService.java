@@ -13,6 +13,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -23,12 +26,16 @@ public class PublicacaoService {
     private final CadastroRepository cadastroRepository;
     private final CurtidaRepository curtidaRepository;
 
+    private final ImagemService imagemService;
+
     public PublicacaoService(PublicacaoRepository publicacaoRepository,
                              CadastroRepository cadastroRepository,
-                             CurtidaRepository curtidaRepository) {
+                             CurtidaRepository curtidaRepository,
+                             ImagemService imagemService) {
         this.publicacaoRepository = publicacaoRepository;
         this.cadastroRepository = cadastroRepository;
         this.curtidaRepository = curtidaRepository;
+        this.imagemService = imagemService;
     }
 
     @Transactional
@@ -117,7 +124,59 @@ public class PublicacaoService {
         p.setExcluido(true); // exclusão lógica
     }
 
+    // "Minhas publicações": todos os status, sem as excluídas
+    @Transactional(readOnly = true)
+    public List<PublicacaoResponse> listarDoAutor(Long cadastroId) {
+        return publicacaoRepository
+                .findByAutorIdAndExcluidoFalseOrderByDataCriacaoDesc(cadastroId).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public PublicacaoResponse salvarImagem(Long id, Long cadastroId, MultipartFile imagem) {
+        Publicacao p = buscarDoAutor(id, cadastroId);
+        imagemService.salvar(id, imagem);
+        voltarParaAnalise(p);
+        return toResponse(p);
+    }
+
+    @Transactional
+    public PublicacaoResponse removerImagem(Long id, Long cadastroId) {
+        Publicacao p = buscarDoAutor(id, cadastroId);
+        imagemService.remover(id);
+        voltarParaAnalise(p);
+        return toResponse(p);
+    }
+
+    @Transactional(readOnly = true)
+    public Path arquivoDaImagem(Long id) {
+        buscarAtiva(id);
+        Path arquivo = imagemService.buscar(id);
+        if (arquivo == null) {
+            throw new RegraNegocioException("Imagem não encontrada", HttpStatus.NOT_FOUND);
+        }
+        return arquivo;
+    }
+
     // ---------- auxiliares ----------
+
+    private Publicacao buscarDoAutor(Long id, Long cadastroId) {
+        Publicacao p = buscarAtiva(id);
+        if (p.getAutor().getId().longValue() != cadastroId) {
+            throw new RegraNegocioException(
+                    "Só o autor pode editar a publicação", HttpStatus.FORBIDDEN);
+        }
+        return p;
+    }
+
+    // Mudou o conteúdo, precisa ser aprovado de novo
+    private void voltarParaAnalise(Publicacao p) {
+        p.setStatus("Pendente");
+        p.setAprovadoPor(null);
+        p.setDataAprovacao(null);
+        p.setDataEdicao(LocalDateTime.now());
+    }
 
     private Publicacao buscarAtiva(Long id) {
         return publicacaoRepository.findByIdAndExcluidoFalse(id)
@@ -133,6 +192,6 @@ public class PublicacaoService {
 
     private PublicacaoResponse toResponse(Publicacao p) {
         long curtidas = curtidaRepository.countByPublicacaoIdAndCurtidaAtivaTrue(p.getId());
-        return PublicacaoResponse.de(p, curtidas);
+        return PublicacaoResponse.de(p, curtidas, imagemService.url(p.getId()));
     }
 }

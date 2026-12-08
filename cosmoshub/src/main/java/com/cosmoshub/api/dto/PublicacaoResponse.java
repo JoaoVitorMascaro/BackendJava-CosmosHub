@@ -14,9 +14,10 @@ public record PublicacaoResponse(
         LocalDateTime dataCriacao,
         LocalDateTime dataEdicao,
         LocalDateTime dataAprovacao,
-        long curtidas
+        long curtidas,
+        String imagemUrl
 ) {
-    public static PublicacaoResponse de(Publicacao p, long curtidas) {
+    public static PublicacaoResponse de(Publicacao p, long curtidas, String imagemUrl) {
         return new PublicacaoResponse(
                 p.getId(),
                 p.getAutor().getId(),
@@ -27,6 +28,7 @@ public record PublicacaoResponse(
                 p.getDataCriacao(),
                 p.getDataEdicao(),
                 p.getDataAprovacao(),
-                curtidas);
+                curtidas,
+                imagemUrl);
     }
 }

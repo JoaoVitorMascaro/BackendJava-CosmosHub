@@ -22,8 +22,9 @@ public class CadastroController {
     }
 
     @PostMapping
-    public ResponseEntity<CadastroResponse> cadastrar(@Valid @RequestBody CadastroRequest req) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.registrar(req));
+    public ResponseEntity<CadastroResponse> cadastrar(@Valid @RequestBody CadastroRequest req,
+                                                      @RequestParam(required = false) Long adminId) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.registrar(req, adminId));
     }
 
     @GetMapping

@@ -1,5 +1,10 @@
 package com.cosmoshub.api.controller;
 
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
+import java.nio.file.Path;
 import com.cosmoshub.api.dto.PublicacaoRequest;
 import com.cosmoshub.api.dto.PublicacaoResponse;
 import com.cosmoshub.api.dto.StatusPublicacaoRequest;
@@ -37,6 +42,34 @@ public class PublicacaoController {
     @GetMapping
     public List<PublicacaoResponse> listar(@RequestParam(defaultValue = "Aprovado") String status) {
         return service.listar(status);
+    }
+
+    @GetMapping("/usuario/{cadastroId}")
+    public List<PublicacaoResponse> listarDoUsuario(@PathVariable Long cadastroId) {
+        return service.listarDoAutor(cadastroId);
+    }
+
+    @PostMapping(value = "/{id}/imagem", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PublicacaoResponse enviarImagem(@PathVariable Long id,
+                                           @RequestParam Long cadastroId,
+                                           @RequestParam MultipartFile imagem) {
+        return service.salvarImagem(id, cadastroId, imagem);
+    }
+
+    @DeleteMapping("/{id}/imagem")
+    public PublicacaoResponse removerImagem(@PathVariable Long id,
+                                            @RequestParam Long cadastroId) {
+        return service.removerImagem(id, cadastroId);
+    }
+
+    @GetMapping("/{id}/imagem")
+    public ResponseEntity<Resource> verImagem(@PathVariable Long id) {
+        Path arquivo = service.arquivoDaImagem(id);
+        String nome = arquivo.getFileName().toString();
+        MediaType tipo = nome.endsWith(".png") ? MediaType.IMAGE_PNG
+                : nome.endsWith(".webp") ? MediaType.parseMediaType("image/webp")
+                : MediaType.IMAGE_JPEG;
+        return ResponseEntity.ok().contentType(tipo).body(new FileSystemResource(arquivo));
     }
 
     @GetMapping("/{id}")

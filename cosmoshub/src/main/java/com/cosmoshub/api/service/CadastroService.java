@@ -39,13 +39,22 @@ public class CadastroService {
     }
 
     @Transactional
-    public CadastroResponse registrar(CadastroRequest req) {
+    public CadastroResponse registrar(CadastroRequest req, Long adminId) {
         String email = req.email().trim().toLowerCase();
 
-        // Cadastro público não cria administrador
-        if (req.tipoUsuario().equals("Administrador")) {
+        // Só um administrador cadastra usuários.
+        // Exceção: se ainda não existe nenhum, o primeiro cadastro precisa ser de Administrador.
+        if (cadastroRepository.existsByTipoUsuario("Administrador")) {
+            boolean admin = adminId != null && cadastroRepository.findById(adminId)
+                    .map(c -> c.getTipoUsuario().equals("Administrador"))
+                    .orElse(false);
+            if (!admin) {
+                throw new RegraNegocioException(
+                        "Apenas um administrador pode cadastrar usuários", HttpStatus.FORBIDDEN);
+            }
+        } else if (!req.tipoUsuario().equals("Administrador")) {
             throw new RegraNegocioException(
-                    "Não é possível se cadastrar como Administrador", HttpStatus.FORBIDDEN);
+                    "O primeiro cadastro precisa ser de um Administrador", HttpStatus.FORBIDDEN);
         }
 
         // Regra do banco (chk_ra_aluno): aluno precisa de RA
